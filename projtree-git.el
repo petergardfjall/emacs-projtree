@@ -33,8 +33,8 @@
 ;; rooted at the directory root folder of the currently visited file.
 ;;
 ;;; Code:
-(defvar projtree-git--cmd (executable-find "git")
-  "Full system path to a git executable.")
+(defvar projtree-git--cmd "git"
+  "Git executable name or path.")
 
 (defun projtree-git--status (root-dir)
   "Run git status in the given git ROOT-DIR.
@@ -43,13 +43,13 @@ absolute file paths and values are status codes following the git
 status porcelain format.  Note that up-to-date files do not have
 entries in the resulting hash table."
   (with-temp-buffer
-    (setq-local default-directory root-dir)
+    (setq-local default-directory (file-name-as-directory root-dir))
     (let* ((buf (current-buffer))
            (statuses (make-hash-table :test 'equal))
-           (exit-code (call-process projtree-git--cmd nil buf nil "status" "--porcelain" "--untracked-files=normal" "--ignored=matching")))
-      (if (> exit-code 0)
+           (exit-code (process-file projtree-git--cmd nil buf nil "status" "--porcelain" "--untracked-files=normal" "--ignored=matching")))
+      (if (not (eql exit-code 0))
           (progn
-            (message "projtree-git: git status for %s gave non-zero exit code: %d" root-dir exit-code)
+            (message "projtree-git: git status for %s gave non-zero exit code: %s" root-dir exit-code)
             statuses)
         (projtree-git--parse-git-status-output buf)))))
 
